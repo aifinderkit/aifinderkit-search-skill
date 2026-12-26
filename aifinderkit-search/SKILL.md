@@ -1,11 +1,11 @@
 ---
 name: aifinderkit-search
-description: Search and extract current web information through the AI Finder Kit aggregate Search API. Use when the user asks to search the web, compare sources, collect current evidence, batch several queries, fetch readable page text, or assemble a research bundle with provenance through api.aifinderkit.com.
+description: Search and extract current web information, AI papers, citation links and public GitHub repositories through the AI Finder Kit aggregate Search API. Use when the user asks to search the web, compare sources, collect current evidence, batch several queries, fetch readable page text, or assemble a research bundle with provenance through api.aifinderkit.com.
 ---
 
 # AI Finder Kit Search
 
-Version: `1.3.1`
+Version: `1.6.0`
 
 Use the bundled dependency-free client to query the authenticated aggregate search service. For an interactive local installation, run `configure` to store the key in a protected file; for automation, inject `AIFINDERKIT_API_KEY`. Never place a key in prompts, command output, source files, or skill files.
 
@@ -21,6 +21,9 @@ Before the first search, run `python scripts/aifinderkit_search.py doctor`. It v
 
 1. Run `doctor` when access has not been verified in the current environment.
 2. Choose the smallest operation that answers the request:
+   - `papers` for scholarly topics, arXiv IDs with optional versions, DOIs and OpenAlex W IDs. Preserve requested versions. For Chinese questions keep the original phrase and check that the translated query covers the task and modality.
+   - `links` for one hop from a known paper. Use `references` for earlier work, `citations` for work citing the seed. Only use results carrying the `citation_edge` signal as graph evidence.
+   - `repos` for public GitHub project discovery by name, functionality, topic or paper identifier. Check the paper, README and code before attributing authorship. Use `fetch` on a repository URL for metadata and README paper mentions.
    - `search`: one query with normalized, deduplicated results.
    - `domains`: discover valid AnySearch vertical sub-domains before a structured search.
    - `batch`: two to five independent queries.
@@ -38,8 +41,26 @@ Before the first search, run `python scripts/aifinderkit_search.py doctor`. It v
 ## Commands
 
 ```bash
+python scripts/aifinderkit_search.py papers "multimodal large language model" --freshness month
+python scripts/aifinderkit_search.py papers 2402.04333v2
+python scripts/aifinderkit_search.py links W7131634831 --direction references
+python scripts/aifinderkit_search.py repos "LLM inference engine" --mode deep
+python scripts/aifinderkit_search.py repos "topic:inference" --freshness month
+python scripts/aifinderkit_search.py repos 2611.36990
 python scripts/aifinderkit_search.py search "query" --limit 10 --mode balanced
+python scripts/aifinderkit_search.py papers "multimodal large language model" --freshness month
+python scripts/aifinderkit_search.py papers 2402.04333v2
+python scripts/aifinderkit_search.py links W7131634831 --direction references
+python scripts/aifinderkit_search.py repos "LLM inference engine" --mode deep
+python scripts/aifinderkit_search.py repos "topic:inference" --freshness month
+python scripts/aifinderkit_search.py repos 2611.36990
 python scripts/aifinderkit_search.py search "query" --language zh --category news
+python scripts/aifinderkit_search.py papers "multimodal large language model" --freshness month
+python scripts/aifinderkit_search.py papers 2402.04333v2
+python scripts/aifinderkit_search.py links W7131634831 --direction references
+python scripts/aifinderkit_search.py repos "LLM inference engine" --mode deep
+python scripts/aifinderkit_search.py repos "topic:inference" --freshness month
+python scripts/aifinderkit_search.py repos 2611.36990
 python scripts/aifinderkit_search.py search "query" --include-domain github.com
 python scripts/aifinderkit_search.py domains --domain academic --domain code
 python scripts/aifinderkit_search.py search "transformer" --vertical-domain academic --vertical-sub-domain academic.search
@@ -55,6 +76,8 @@ python scripts/aifinderkit_search.py configure
 secret-manager-command | python scripts/aifinderkit_search.py configure --key-stdin
 python scripts/aifinderkit_search.py doctor
 ```
+
+Check `doctor` for the access tier and capabilities. Direct version lookup, citation traversal and structured repository metadata require aggregate access. Standard access retains its existing providers. A missing capability or incomplete result is a coverage gap. Never interpret a search outage as evidence of absence. Check `window`, `warnings`, `source_diagnostics` and the dates on results. For a specific day range verify the actual timestamps. See [the API contract](references/api.md).
 
 Use `fast` for latency-sensitive discovery, `balanced` by default, and `deep` for research. Add `--freshness day|week|month|year` only when the request is time-bounded. The client timeout defaults to 60 seconds; for multi-PDF research, place `--timeout 120` before the command name.
 

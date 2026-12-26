@@ -6,6 +6,20 @@ Source-aware web search and readable page extraction for AI agents.
 
 The repository contains a dependency-free Agent Skill for Codex, Claude Code, and compatible skill runtimes. It supports three retrieval modes, strict/relaxed academic presets, aggregate and vertical search, domain filtering, safe page/document extraction, bounded map/crawl, multi-query evidence bundles, capability discovery, and a sanitized connection check.
 
+## Version 1.6.0
+
+Search AI papers, follow one citation hop and discover public GitHub implementations. Use the shortcuts from the installed Skill directory.
+
+```bash
+python scripts/aifinderkit_search.py papers "large language model tool calling" --freshness week
+python scripts/aifinderkit_search.py papers 2402.04333v2
+python scripts/aifinderkit_search.py links W7131634831 --direction citations
+python scripts/aifinderkit_search.py repos "LLM inference engine" --mode deep
+python scripts/aifinderkit_search.py repos 2611.36990
+```
+
+Run `doctor` to check capabilities. Direct arXiv lookup, citation links and GitHub metadata depend on aggregate access. Results include provenance and partial-source warnings. A search match needs independent verification before claiming a repository is an author's implementation.
+
 ## Install
 
 Python 3.10 or newer is required. Clone the repository, then copy the `aifinderkit-search` directory into your agent's Skills directory.
@@ -73,6 +87,8 @@ The client uses only the Python standard library. See [`aifinderkit-search/SKILL
 - PDF and Office extraction enforce download, archive, page, concurrency, and time limits. Map/crawl is static HTML, same-host, depth two and eight pages maximum.
 
 ## 中文说明
+
+1.6.0 新增 `papers`、`links` 和 `repos`。查论文可指定 arXiv 版本或时间范围，追踪引用时选择参考文献或后续引用，找开源实现时可输入论文编号。仓库时间范围按最近推送计算。请先用 `doctor` 查看权限。标准密钥保留原有来源，直连、引用图和仓库结构化数据需要聚合权限。命中 README 仅作为实现线索。
 
 这是面向 Codex、Claude Code 和兼容 Skills 运行时的网页搜索 Skill。它提供三种检索模式、严格/宽松学术预设、聚合及垂直搜索、域名过滤、HTML/PDF/Office/GitHub 提取、受限 Map/Crawl、多子问题证据矩阵与引用工作流。学术模式支持 DOI/作者/年份和合法开放 PDF 元数据。Skill 不包含任何密钥，客户端只使用 Python 标准库。
 

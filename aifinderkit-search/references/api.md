@@ -37,6 +37,24 @@ Academic results contain an `academic` object:
 
 `enrichment_status` describes direct external enrichment only. A result marked `not_found`, `error`, `timeout`, or `not_configured` may still carry DOI, author, venue, and PDF fields obtained from the search engine. `metadata_sources` inside `academic` is scoped to that result; top-level `enrichment_sources` is the union of successful direct enrichment sources across the request.
 
+### Research shortcuts in 1.6.0
+
+The shortcuts use the existing `POST /search` endpoint. Each accepts one query and optional `--mode`, `--limit` and `--freshness`. They default to balanced mode with five results.
+
+| CLI | Request fields | Evidence |
+|---|---|---|
+| `papers` | `preset=academic-strict` | Direct lookup can supply `arxiv_version`, `updated_at`, `repo_links` and `publication_doi`. Verify an explicitly requested version against the URL. |
+| `links --direction references` or `citations` | Same preset and a single direction in `categories` | One hop. Require `academic.signals` to contain `citation_edge`. A versioned seed follows the work-level graph. |
+| `repos` | `categories=["code"]` and `include_domains=["github.com"]` | `repository` can include matched fields, kind, topics, SPDX license, stars, fork status, activity, last push and a paper match. A README search hit alone cannot verify authorship. |
+
+With aggregate access, use `--mode deep` to include README matching for project names. `topic:inference` is an example of a topic qualifier. The shortcuts do not expand a standard key's access. Consult `GET /search/meta` for `research_capabilities`. An authorization error or an unsupported capability must be reported to the caller.
+
+Specialized time filters use rolling UTC windows of 1, 7, 30 or 365 days. Verify `window.start`, `window.end` and `window.field`. Papers use publication time or first submission. Repositories use `repository.pushed_at` rather than creation. Missing or imprecise dates are excluded when they cannot establish membership. Do not promise exhaustive coverage. Public web search may use provider-specific time filters.
+
+`academic.doi_basis` records a provider value, extracted text or an identifier derived from an arXiv number. `related_editions` can contain an explicitly declared DOI or a tentative match by title and author. Keep candidate editions distinct until verified. GitHub README extraction can expose `metadata.paper_mentions`, including papers that are only baselines.
+
+`source_diagnostics` reports per-source duration, result count and fragment reuse when available. A cache hit on the full response preserves the original diagnostics. Check top-level `cached` first. `sources_used` can include empty responses. Honor warnings for partial provider failures and cooldowns.
+
 ### `POST /batch-search`
 
 Input: `queries` (one to five strings) plus shared search and domain-filter options. Output `items[]` contains ordinary search responses.

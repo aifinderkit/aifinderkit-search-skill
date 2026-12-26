@@ -14,7 +14,7 @@ import urllib.request
 from pathlib import Path
 
 DEFAULT_BASE_URL = "https://api.aifinderkit.com/v1"
-CLIENT_VERSION = "1.3.1"
+CLIENT_VERSION = "1.6.0"
 DEFAULT_KEY_FILE = Path("~/.config/aifinderkit/credentials").expanduser()
 
 
@@ -29,9 +29,7 @@ def load_api_key() -> str:
         return environment_key
     path = credential_path()
     if not path.is_file():
-        raise SystemExit(
-            "AIFINDERKIT_API_KEY is not set and no protected credential file exists"
-        )
+        raise SystemExit("AIFINDERKIT_API_KEY is not set and no protected credential file exists")
     if os.name == "posix" and stat.S_IMODE(path.stat().st_mode) & 0o077:
         raise SystemExit(f"Credential file permissions are too broad: {path}; require 0600")
     api_key = path.read_text(encoding="utf-8").strip()
@@ -131,6 +129,22 @@ def build_parser() -> argparse.ArgumentParser:
     search.add_argument("--vertical-sub-domain")
     search.add_argument("--vertical-param", dest="vertical_params", action="append")
 
+    papers = commands.add_parser(
+        "papers", help="Scholarly topic or exact ID, including arXiv versions"
+    )
+    links = commands.add_parser(
+        "links", help="One-hop citation graph for a DOI, OpenAlex or arXiv ID"
+    )
+    links.add_argument("--direction", choices=("references", "citations"), required=True)
+    repos = commands.add_parser(
+        "repos", help="Find public GitHub repositories by topic, name or paper ID"
+    )
+    for sub in (papers, links, repos):
+        sub.add_argument("query")
+        sub.add_argument("--limit", type=int, choices=range(1, 31), default=5, metavar="1-30")
+        sub.add_argument("--mode", choices=("fast", "balanced", "deep"), default="balanced")
+        sub.add_argument("--freshness", choices=("day", "week", "month", "year"))
+
     batch = commands.add_parser(
         "batch", help="Run one to five searches; repeat --query for each query"
     )
@@ -182,7 +196,21 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def build_request(args: argparse.Namespace) -> tuple[str, dict | None]:
-    if args.command == "search":
+    if args.command in {"papers", "links", "repos"}:
+        path = "/search"
+        payload = {
+            "query": args.query,
+            "mode": args.mode,
+            "limit": args.limit,
+            "freshness": args.freshness,
+        }
+        if args.command == "repos":
+            payload.update(categories=["code"], include_domains=["github.com"])
+        else:
+            payload["preset"] = "academic-strict"
+            if args.command == "links":
+                payload["categories"] = [args.direction]
+    elif args.command == "search":
         path = "/search"
         payload = {
             "query": args.query,
@@ -272,6 +300,7 @@ def main() -> None:
             "modes": result.get("modes", []),
             "presets": result.get("presets", []),
             "limits": result.get("limits", {}),
+            "research_capabilities": result.get("research_capabilities", []),
             "credentials_in_bundle": False,
         }
     print(json.dumps(result, ensure_ascii=False, indent=None if args.compact else 2))
