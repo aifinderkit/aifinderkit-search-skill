@@ -1,8 +1,8 @@
 interface:
   display_name: "AI Finder Kit Search"
-  short_description: "Aggregate and academic search with cited evidence"
+  short_description: "Search the web, papers, repositories and agent skills"
   brand_color: "#174F43"
-  default_prompt: "Use $aifinderkit-search to research this topic with the appropriate web or academic preset and directly cited evidence."
+  default_prompt: "Use $aifinderkit-search to research this topic with the appropriate web, paper, repository or skill workflow and directly cited evidence."
 
 policy:
   allow_implicit_invocation: true

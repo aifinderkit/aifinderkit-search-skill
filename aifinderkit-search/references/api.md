@@ -37,6 +37,15 @@ Academic results contain an `academic` object:
 
 `enrichment_status` describes direct external enrichment only. A result marked `not_found`, `error`, `timeout`, or `not_configured` may still carry DOI, author, venue, and PDF fields obtained from the search engine. `metadata_sources` inside `academic` is scoped to that result; top-level `enrichment_sources` is the union of successful direct enrichment sources across the request.
 
+### Agent Skills in 1.7.0
+
+Use a single `POST /search` call with aggregate access. The two categories below are exclusive and cannot be mixed with web filters, batch requests or research requests.
+
+- `{"query":"文献综述","categories":["skills"],"skill_alt":"literature review","limit":5}` searches the public catalog and GitHub. Optional `skill_owner` limits both sources to a GitHub owner. Fast mode only checks the catalog and rejects `skill_alt`. Balanced and deep inspect up to three and six candidates respectively.
+- `{"query":"vercel-labs/skills@find-skills","categories":["skill-info"],"limit":1}` checks the exact public manifest and returns a pinned revision when resolved. No install endpoint is exposed.
+- Each result has a `skill` object. Inspect `repo`, `name`, `status`, and optional `catalog`, `installs`, `manifest_url`, `manifest`, `revision`, `stars`, `pushed_at`, `archived` and `license`. Front matter may include compatibility and allowed tools. For skills, `score` is reciprocal position. Treat `verified` as a manifest name match only. Discovery links may follow HEAD. A missing, ambiguous or mismatched manifest cannot authorize installation. The local client adds name matches after receiving results.
+- Remote discovery may return partial results and warnings. Check `doctor` for the two capabilities. Standard access receives 403. Local inventory and installation behavior are documented in [skills.md](skills.md).
+
 ### Research shortcuts in 1.6.0
 
 The shortcuts use the existing `POST /search` endpoint. Each accepts one query and optional `--mode`, `--limit` and `--freshness`. They default to balanced mode with five results.

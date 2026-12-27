@@ -6,6 +6,19 @@ Source-aware web search and readable page extraction for AI agents.
 
 The repository contains a dependency-free Agent Skill for Codex, Claude Code, and compatible skill runtimes. It supports three retrieval modes, strict/relaxed academic presets, aggregate and vertical search, domain filtering, safe page/document extraction, bounded map/crawl, multi-query evidence bundles, capability discovery, and a sanitized connection check.
 
+## Version 1.7.0
+
+Find reusable agent skills, compare local matches and check the exact GitHub manifest. The local inventory needs no API key. Remote discovery needs aggregate access. Use Python 3.10+ with the standard library. Existing search commands are unchanged.
+
+```bash
+python scripts/aifinderkit_search.py skills-local
+python scripts/aifinderkit_search.py skills "literature review" --alt "文献综述"
+python scripts/aifinderkit_search.py skills "find-skills" --owner vercel-labs
+python scripts/aifinderkit_search.py skill-info vercel-labs/skills@find-skills
+```
+
+See [review and installation](aifinderkit-search/references/skills.md) for local `skill-install` previews, reviewed revisions and scope. Discovery never installs code. A verified name is only one part of review.
+
 ## Version 1.6.0
 
 Search AI papers, follow one citation hop and discover public GitHub implementations. Use the shortcuts from the installed Skill directory.
@@ -87,6 +100,8 @@ The client uses only the Python standard library. See [`aifinderkit-search/SKILL
 - PDF and Office extraction enforce download, archive, page, concurrency, and time limits. Map/crawl is static HTML, same-host, depth two and eight pages maximum.
 
 ## 中文说明
+
+1.7.0 增加 Agent Skills 检索。用 `skills-local` 在当前机器离线查看已有技能，用 `skills` 检索公开目录和 GitHub，用 `skill-info` 核对名称和源码版本。远程技能检索需要聚合权限。`skill-install` 默认只预览，明确授权后才可指定已核验的提交安装到当前项目或用户目录。不会自动执行候选脚本。名称匹配不代表安全审计通过。
 
 1.6.0 新增 `papers`、`links` 和 `repos`。查论文可指定 arXiv 版本或时间范围，追踪引用时选择参考文献或后续引用，找开源实现时可输入论文编号。仓库时间范围按最近推送计算。请先用 `doctor` 查看权限。标准密钥保留原有来源，直连、引用图和仓库结构化数据需要聚合权限。命中 README 仅作为实现线索。
 

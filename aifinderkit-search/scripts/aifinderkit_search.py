@@ -14,7 +14,7 @@ import urllib.request
 from pathlib import Path
 
 DEFAULT_BASE_URL = "https://api.aifinderkit.com/v1"
-CLIENT_VERSION = "1.6.0"
+CLIENT_VERSION = "1.7.0"
 DEFAULT_KEY_FILE = Path("~/.config/aifinderkit/credentials").expanduser()
 
 
@@ -145,6 +145,28 @@ def build_parser() -> argparse.ArgumentParser:
         sub.add_argument("--mode", choices=("fast", "balanced", "deep"), default="balanced")
         sub.add_argument("--freshness", choices=("day", "week", "month", "year"))
 
+    skills = commands.add_parser(
+        "skills", help="Discover public agent skills and compare installed names"
+    )
+    skills.add_argument("query")
+    skills.add_argument("--owner")
+    skills.add_argument("--alt", help="Second public query, for example an English translation")
+    skills.add_argument("--limit", type=int, choices=range(1, 31), default=5, metavar="1-30")
+    skills.add_argument("--mode", choices=("fast", "balanced", "deep"), default="balanced")
+    info = commands.add_parser("skill-info", help="Check a public owner/repo@skill against GitHub")
+    info.add_argument("query")
+    local = commands.add_parser(
+        "skills-local", help="List locally installed skill files without network access"
+    )
+    local.add_argument("query", nargs="?", default="")
+    install = commands.add_parser(
+        "skill-install", help="Preview one verified skill. Write only with --apply REVISION"
+    )
+    install.add_argument("query")
+    install.add_argument("--scope", choices=("project", "global"), required=True)
+    install.add_argument("--agent", choices=("codex", "claude-code"), required=True)
+    install.add_argument("--apply", metavar="REVISION")
+
     batch = commands.add_parser(
         "batch", help="Run one to five searches; repeat --query for each query"
     )
@@ -196,7 +218,21 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def build_request(args: argparse.Namespace) -> tuple[str, dict | None]:
-    if args.command in {"papers", "links", "repos"}:
+    if args.command in {"skill-info", "skill-install"}:
+        path, payload = "/search", dict(query=args.query, categories=["skill-info"], limit=1)
+    elif args.command == "skills":
+        path, payload = (
+            "/search",
+            dict(
+                query=args.query,
+                categories=["skills"],
+                mode=args.mode,
+                limit=args.limit,
+                skill_owner=args.owner,
+                skill_alt=args.alt,
+            ),
+        )
+    elif args.command in {"papers", "links", "repos"}:
         path = "/search"
         payload = {
             "query": args.query,
@@ -288,8 +324,34 @@ def main() -> None:
         path = configure_key(read_stdin=args.key_stdin)
         print(json.dumps({"ok": True, "credential_file": str(path)}, ensure_ascii=False))
         return
+    if args.command in {"skills", "skills-local", "skill-install"}:
+        import local_skills
+    if args.command == "skills-local":
+        print(
+            json.dumps(
+                local_skills.inventory(args.query),
+                ensure_ascii=False,
+                indent=None if args.compact else 2,
+            )
+        )
+        return
     path, payload = build_request(args)
     result = request_json(path, payload, args.timeout)
+    if args.command in {"skills", "skill-info", "skill-install"} and any(
+        "skill" not in r for r in result.get("results", [])
+    ):
+        raise SystemExit("Gateway does not support skill discovery. Check doctor.")
+    if args.command == "skills":
+        local = local_skills.inventory()
+        for row in result["results"]:
+            skill = row["skill"]
+            skill["local_name_matches"] = [
+                dict(scope=i["scope"], location=i["location"])
+                for i in local
+                if i["name"].casefold() == skill["name"].casefold()
+            ]
+    if args.command == "skill-install":
+        result = local_skills.install(args, result)
     if args.command == "doctor":
         result = {
             "ok": True,
